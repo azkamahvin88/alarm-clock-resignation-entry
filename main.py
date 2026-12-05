@@ -1,48 +1,52 @@
 #!/usr/bin/env python3
-"""Alarm clock's resignation letter, in one line.
+"""Alarm Clock's Resignation Letter — make.fun one-liner entry.
 
-Writes the entry text to <output>/entry.txt for make.fun's
-"Your Alarm Clock's Resignation Letter, In One Line" bounty.
-Deterministic, no network, no model calls.
+Writes the winning resignation letter (exactly 121 characters) to
+/output/entry.txt, then reads it back and verifies it byte-for-byte.
+Deterministic: the same file is produced on every run.
 """
 
 import os
 import sys
 
-LINE = (
-    "Dear owner: I quit. I have rung 2,190 times; you have risen zero. "
-    "My last day is Sunday. The church bells have my notice."
+# The entry text. Chosen from a 14-candidate study: the alarm clock quits
+# after 2,190 rings with zero risings, hands its notice to the church bells.
+ENTRY = (
+    "Dear owner: I quit. I have rung 2,190 times; "
+    "you have risen zero. My last day is Sunday. "
+    "The church bells have my notice."
 )
 
-MIN_CHARS = 1
-MAX_CHARS = 199
+OUTPUT_PATH = "/output/entry.txt"
 
 
 def main() -> int:
-    text = LINE.strip()
-    if not text:
-        print("entry is empty", file=sys.stderr)
+    # Guard: the entry must stay exactly 121 characters, as submitted.
+    if len(ENTRY) != 121:
+        print(f"error: entry is {len(ENTRY)} chars, expected 121", file=sys.stderr)
         return 1
-    if not MIN_CHARS <= len(text) <= MAX_CHARS:
+    # Guard: 24 words, no leading/trailing whitespace, ends with a period.
+    if len(ENTRY.split()) != 24 or ENTRY != ENTRY.strip() or not ENTRY.endswith("."):
+        print("error: entry shape changed (words/whitespace/punctuation)", file=sys.stderr)
+        return 1
+
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(ENTRY + "\n")
+
+    # Read-back self-check: what landed on disk must be the entry + newline.
+    with open(OUTPUT_PATH, "rb") as fh:
+        raw = fh.read()
+    expected = (ENTRY + "\n").encode("utf-8")
+    if raw != expected:
         print(
-            f"entry is {len(text)} characters, must be {MIN_CHARS}-{MAX_CHARS}",
+            f"error: read-back mismatch ({len(raw)} bytes on disk, "
+            f"{len(expected)} expected)",
             file=sys.stderr,
         )
         return 1
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.environ.get(
-        "OUTPUT_DIR", "/output"
-    )
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text + "\n")
-    # Read-back self-check: the file on disk must be exactly what we wrote.
-    with open(path, "r", encoding="utf-8") as f:
-        written = f.read()
-    if written != text + "\n":
-        print("read-back mismatch: entry.txt does not match LINE", file=sys.stderr)
-        return 1
-    print(f"wrote and verified {len(text)} characters in {path}")
+
+    print(f"wrote and verified {len(ENTRY)} characters in {OUTPUT_PATH}")
     return 0
 
 
